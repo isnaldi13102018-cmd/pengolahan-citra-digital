@@ -1,0 +1,180 @@
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+# ============================================
+# TUGAS MODUL 6: PRAKTIK MANDIRI
+# ============================================
+print("=" * 50)
+print("TUGAS MODUL 6")
+print("=" * 50)
+# Baca gambar
+citra_bgr = cv2.imread('../images/1.jpg')
+if citra_bgr is None:
+ print("Membuat gambar dummy...")
+citra = np.random.randint(0, 255, (400, 400, 3), dtype=np.uint8)
+citra_gray = cv2.cvtColor(citra_bgr, cv2.COLOR_BGR2GRAY)
+# ============================================
+# TUGAS 1: Eksperimen berbagai bentuk SE
+# ============================================
+print("\n[TUGAS 1] Eksperimen Berbagai Bentuk Structuring Element")
+# Buat binary dengan threshold Otsu
+ret, binary = cv2.threshold(citra_gray, 0, 255, cv2.THRESH_BINARY +
+cv2.THRESH_OTSU)
+# Berbagai bentuk SE
+se_rect = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+se_ellipse = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+se_cross = cv2.getStructuringElement(cv2.MORPH_CROSS, (5, 5))
+# Aplikasikan opening
+opening_rect = cv2.morphologyEx(binary, cv2.MORPH_OPEN, se_rect)
+opening_ellipse = cv2.morphologyEx(binary, cv2.MORPH_OPEN, se_ellipse)
+opening_cross = cv2.morphologyEx(binary, cv2.MORPH_OPEN, se_cross)
+plt.figure(figsize=(15, 10))
+plt.subplot(2, 3, 1)
+plt.imshow(binary, cmap='gray')
+plt.title("Binary (Hasil Otsu)")
+plt.axis('off')
+plt.subplot(2, 3, 2)
+plt.imshow(opening_rect, cmap='gray')
+plt.title("Opening dengan Rectangle SE")
+plt.axis('off')
+plt.subplot(2, 3, 3)
+plt.imshow(opening_ellipse, cmap='gray')
+plt.title("Opening dengan Ellipse SE")
+plt.axis('off')
+plt.subplot(2, 3, 4)
+plt.imshow(opening_cross, cmap='gray')
+plt.title("Opening dengan Cross SE")
+plt.axis('off')
+plt.suptitle("TUGAS 1: Pengaruh Bentuk Structuring Element", fontsize=14)
+plt.tight_layout()
+plt.show()
+print("\nPertanyaan: Bagaimana pengaruh bentuk SE terhadap hasil?")
+print("Jawab: _________________________________")
+print("\n[TUGAS 2] Membersihkan Gambar dari Noise")
+# Buat gambar dengan noise
+binary_noise = binary.copy()
+noise_salt = np.random.random(binary.shape) < 0.02
+noise_pepper = np.random.random(binary.shape) < 0.02
+binary_noise[noise_salt] = 255
+binary_noise[noise_pepper] = 0
+# Coba berbagai metode
+kernel = np.ones((3, 3), np.uint8)
+opening_result = cv2.morphologyEx(binary_noise, cv2.MORPH_OPEN, kernel)
+closing_result = cv2.morphologyEx(binary_noise, cv2.MORPH_CLOSE, kernel)
+opening_closing = cv2.morphologyEx(closing_result, cv2.MORPH_OPEN, kernel)
+plt.figure(figsize=(15, 10))
+plt.subplot(2, 3, 1)
+plt.imshow(binary, cmap='gray')
+plt.title("Original (bersih)")
+plt.axis('off')
+plt.subplot(2, 3, 2)
+plt.imshow(binary_noise, cmap='gray')
+plt.title("Dengan Salt & Pepper Noise")
+plt.axis('off')
+plt.subplot(2, 3, 3)
+plt.imshow(opening_result, cmap='gray')
+plt.title("OPENING (hilangkan salt noise)")
+plt.axis('off')
+plt.subplot(2, 3, 4)
+plt.imshow(closing_result, cmap='gray')
+plt.title("CLOSING (hilangkan pepper noise)")
+plt.axis('off')
+plt.subplot(2, 3, 5)
+plt.imshow(opening_closing, cmap='gray')
+plt.title("CLOSING → OPENING (bersih total)")
+plt.axis('off')
+plt.suptitle("TUGAS 2: Membersihkan Noise dengan Opening & Closing", fontsize=14)
+plt.tight_layout()
+plt.show()
+print("\nPertanyaan: Metode mana yang paling efektif membersihkan noise?")
+print("Jawab: _________________________________")
+# ============================================
+# TUGAS 3: Memisahkan objek yang menempel
+# ============================================
+print("\n[TUGAS 3] Memisahkan Objek yang Menempel")
+# Buat gambar dengan objek menempel
+gambar_menempel = np.zeros((300, 300), dtype=np.uint8)
+cv2.circle(gambar_menempel, (100, 150), 50, 255, -1)
+cv2.circle(gambar_menempel, (200, 150), 50, 255, -1)
+cv2.circle(gambar_menempel, (150, 100), 50, 255, -1)
+# Erosi untuk memisahkan
+kernel = np.ones((5, 5), np.uint8)
+eroded = cv2.erode(gambar_menempel, kernel, iterations=3)
+# Dilasi untuk mengembalikan ukuran (tanpa menyambung kembali)
+dilated = cv2.dilate(eroded, kernel, iterations=3)
+plt.figure(figsize=(12, 8))
+plt.subplot(2, 2, 1)
+plt.imshow(gambar_menempel, cmap='gray')
+plt.title("Objek Saling Menempel")
+plt.axis('off')
+plt.subplot(2, 2, 2)
+plt.imshow(eroded, cmap='gray')
+plt.title("Erosi (objek terpisah, tapi mengecil)")
+plt.axis('off')
+plt.subplot(2, 2, 3)
+plt.imshow(dilated, cmap='gray')
+plt.title("Dilasi (ukuran normal, tetap terpisah!)")
+plt.axis('off')
+plt.suptitle("TUGAS 3: Memisahkan Objek yang Menempel dengan Erosi", fontsize=14)
+plt.tight_layout()
+plt.show()
+print("\nPertanyaan: Apakah erosi berhasil memisahkan objek yang menempel?")
+print("Jawab: _________________________________")
+# ============================================
+# TUGAS 4: Simpan hasil terbaik
+# ============================================
+print("\n[TUGAS 4] Simpan Hasil Morfologi Terbaik")
+# Preprocessing: threshold → opening → closing
+ret, binary_clean = cv2.threshold(citra_gray, 0, 255, cv2.THRESH_BINARY +
+cv2.THRESH_OTSU)
+kernel = np.ones((3, 3), np.uint8)
+opened = cv2.morphologyEx(binary_clean, cv2.MORPH_OPEN, kernel)
+hasil_akhir = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel)
+import os
+os.makedirs('../hasil_output', exist_ok=True)
+cv2.imwrite('../hasil_output/modul6_hasil_morfologi.jpg', hasil_akhir)
+print("✅ Hasil morfologi disimpan di: hasil_output/modul6_hasil_morfologi.jpg")
+plt.figure(figsize=(12, 8))
+plt.subplot(2, 2, 1)
+plt.imshow(citra_gray, cmap='gray')
+plt.title("Original Grayscale")
+plt.axis('off')
+plt.subplot(2, 2, 2)
+plt.imshow(binary_clean, cmap='gray')
+plt.title("Binary (Otsu Thresholding)")
+plt.axis('off')
+plt.subplot(2, 2, 3)
+plt.imshow(opened, cmap='gray')
+plt.title("Setelah Opening")
+plt.axis('off')
+plt.subplot(2, 2, 4)
+plt.imshow(hasil_akhir, cmap='gray')
+plt.title("Setelah Opening + Closing")
+plt.axis('off')
+plt.suptitle("TUGAS 4: Hasil Morfologi Terbaik", fontsize=14)
+plt.tight_layout()
+plt.show()
+# ============================================
+# RINGKASAN MODUL 6
+# ============================================
+print("\n" + "=" * 50)
+print("RINGKASAN MODUL 6")
+print("=" * 50)
+print("\n✅ Yang sudah dipelajari:")
+print("1. Structuring Element (kernel morfologi)")
+print("2. Erosi (objek mengecil, noise hilang)")
+print("3. Dilasi (objek membesar, lubang tertutup)")
+print("4. Opening = Erosi → Dilasi (hilangkan noise terang)")
+print("5. Closing = Dilasi → Erosi (tutup lubang gelap)")
+print("6. Morphological Gradient = Dilasi - Erosi (deteksi tepi)")
+print("7. Top Hat = Original - Opening (ekstrak noise terang)")
+print("8. Black Hat = Closing - Original (ekstrak lubang gelap)")
+print("\n Tips Pemilihan Operasi Morfologi:")
+print(" Ada noise titik putih di luar objek → OPENING")
+print(" Ada lubang hitam di dalam objek → CLOSING")
+print(" Objek terlalu besar → EROSI")
+print(" Objek terlalu kecil → DILASI")
+print(" Butuh tepi objek → GRADIENT")
+print(" Ekstrak noise terang → TOP HAT")
+print(" Ekstrak lubang gelap → BLACK HAT")
+print("\n MODUL 6 SELESAI! ")
